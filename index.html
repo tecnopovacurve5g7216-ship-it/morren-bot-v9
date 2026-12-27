@@ -1,0 +1,1990 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>MORREN BOT v9 — Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="/socket.io/socket.io.js"></script>
+  <style>
+    :root {
+      --bg-veil: rgba(255, 255, 255, 0.80);
+      --card: rgba(255, 255, 255, 0.90);
+      --card-solid: #ffffff;
+      --ink: #0a0a0a;
+      --muted: #52525b;
+      --line: rgba(10, 10, 10, 0.10);
+      --pill-bg: #f4f4f5;
+      --black-card: #0b0b0c;
+      --black-ink: #ffffff;
+      --accent-red: #dc2626;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --shadow: 0 10px 32px rgba(0, 0, 0, 0.08);
+      --radius: 24px;
+    }
+
+    body.dark {
+      --bg-veil: rgba(9, 9, 11, 0.82);
+      --card: rgba(20, 20, 24, 0.88);
+      --card-solid: #18181b;
+      --ink: #fafafa;
+      --muted: #a1a1aa;
+      --line: rgba(255, 255, 255, 0.12);
+      --pill-bg: #27272a;
+      --black-card: #000000;
+      --black-ink: #ffffff;
+      --shadow: 0 14px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      color: var(--ink);
+      min-height: 100vh;
+      background: #f5f5f5;
+      position: relative;
+      overflow-x: hidden;
+      padding-bottom: 108px;
+      transition: color 0.25s ease;
+    }
+
+    .bg-photo {
+      position: fixed;
+      inset: 0;
+      z-index: -2;
+      pointer-events: none;
+      transform: translateZ(0);
+      will-change: opacity;
+      background:
+        radial-gradient(60% 45% at 14% 10%, rgba(220, 38, 38, 0.22) 0%, rgba(220, 38, 38, 0) 68%),
+        radial-gradient(50% 42% at 88% 18%, rgba(185, 28, 28, 0.16) 0%, rgba(185, 28, 28, 0) 66%),
+        radial-gradient(55% 48% at 50% 94%, rgba(239, 68, 68, 0.14) 0%, rgba(239, 68, 68, 0) 70%),
+        #f7f7f9;
+    }
+    body.dark .bg-photo {
+      background:
+        radial-gradient(62% 44% at 16% 12%, rgba(220, 38, 38, 0.30) 0%, rgba(220, 38, 38, 0) 65%),
+        radial-gradient(52% 40% at 86% 20%, rgba(153, 27, 27, 0.28) 0%, rgba(153, 27, 27, 0) 65%),
+        radial-gradient(56% 44% at 50% 92%, rgba(220, 38, 38, 0.18) 0%, rgba(220, 38, 38, 0) 70%),
+        #060608;
+    }
+    .bg-veil {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      background: var(--bg-veil);
+      backdrop-filter: blur(2px);
+      -webkit-backdrop-filter: blur(2px);
+    }
+
+    /* Header */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+    body.dark .topbar { background: rgba(15, 15, 18, 0.86); }
+
+    .logo {
+      font-size: 1.2rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .logo-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--accent-red);
+    }
+    .top-actions { display: flex; align-items: center; gap: 8px; }
+    .icon-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--card-solid);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    .sdot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent-red); }
+    .sdot.connected { background: var(--emerald); }
+    .sdot.connecting, .sdot.qr, .sdot.pairing { background: var(--amber); }
+
+    .container { max-width: 560px; margin: 0 auto; padding: 20px 16px 24px; }
+    .panel { display: none; animation: up 0.2s ease; }
+    .panel.active { display: block; }
+    @keyframes up {
+      from { opacity: 0; transform: translateY(7px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hero */
+    .hero { text-align: center; padding: 14px 4px 20px; }
+    .hero h1 {
+      font-size: clamp(2rem, 9vw, 2.65rem);
+      font-weight: 800;
+      line-height: 1.07;
+      letter-spacing: -0.04em;
+      margin-bottom: 12px;
+    }
+    .hero p {
+      font-size: 0.94rem;
+      line-height: 1.5;
+      color: var(--muted);
+      max-width: 390px;
+      margin: 0 auto 20px;
+    }
+    .hero-btns { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+
+    .btn {
+      padding: 12px 21px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.88rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: none;
+      transition: transform 0.14s ease, opacity 0.14s ease;
+    }
+    .btn:active { transform: scale(0.96); }
+    .btn-black { background: var(--ink); color: var(--card-solid); }
+    .btn-white { background: #ffffff; color: #09090b; }
+    .btn-outline { background: var(--card); color: var(--ink); border-color: var(--line); }
+    .btn-red { background: var(--accent-red); color: #fff; }
+    .btn-sm { padding: 9px 14px; font-size: 0.8rem; }
+    .btn-full { width: 100%; }
+    .micro { font-size: 0.76rem; color: var(--muted); line-height: 1.45; }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+
+    .black-card {
+      background: var(--black-card);
+      color: var(--black-ink);
+      border-radius: var(--radius);
+      padding: 22px;
+      margin-bottom: 14px;
+      box-shadow: 0 16px 38px rgba(0, 0, 0, 0.25);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .black-card h2 { font-size: 1.4rem; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 8px; }
+    .black-card p { font-size: 0.85rem; color: #a1a1aa; line-height: 1.45; margin-bottom: 14px; }
+    .big-num { font-size: 2.25rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+
+    /* Pricing Grid (Zilem Buy Credits style) */
+    .plan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    @media (max-width: 420px) { .plan-grid { grid-template-columns: 1fr; } }
+    .plan {
+      border-radius: var(--radius);
+      padding: 20px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      box-shadow: var(--shadow);
+    }
+    .plan.featured {
+      background: var(--black-card);
+      color: #ffffff;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .plan.featured .plan-desc, .plan.featured .plan-tag { color: #a1a1aa; }
+    .plan-tag { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .plan-price { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; margin-top: 2px; }
+    .plan-desc { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
+
+    /* Tier Badge */
+    .tier-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--ink);
+    }
+    .tier-badge.premium { background: #fef3c7; color: #92400e; }
+    .tier-badge.owner { background: #0a0a0a; color: #ffffff; }
+    body.dark .tier-badge.owner { background: #fafafa; color: #0a0a0a; }
+
+    /* Mini Stats */
+    .stat-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+    .stat-card { padding: 18px; margin-bottom: 0; }
+    .stat-big { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; }
+    .stat-lbl { font-size: 0.76rem; color: var(--muted); margin-top: 2px; font-weight: 500; }
+
+    /* Segmented Toggle */
+    .seg {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      background: var(--pill-bg);
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .seg-btn {
+      padding: 9px 6px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--muted);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .seg-btn.active { background: var(--card-solid); color: var(--ink); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08); }
+
+    /* Stage */
+    .dashed-stage {
+      border: 1.5px dashed var(--line);
+      border-radius: 20px;
+      padding: 24px 16px;
+      text-align: center;
+      background: rgba(255, 255, 255, 0.45);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      margin: 12px 0;
+    }
+    body.dark .dashed-stage { background: rgba(0, 0, 0, 0.35); }
+    .dashed-stage img { width: 220px; height: 220px; border-radius: 16px; background: #fff; padding: 10px; }
+    .pair-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: clamp(1.5rem, 7vw, 2.1rem);
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: var(--ink);
+      color: var(--card-solid);
+      user-select: all;
+    }
+
+    label { display: block; font-size: 0.76rem; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--card-solid);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      margin-bottom: 12px;
+    }
+    input:focus, select:focus { border-color: var(--ink); }
+
+    /* Commands */
+    .cmd-grid { display: flex; flex-direction: column; gap: 8px; max-height: 430px; overflow-y: auto; }
+    .cmd-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      border-radius: 16px;
+      background: var(--pill-bg);
+    }
+    .cmd-name { font-family: 'JetBrains Mono', monospace; font-size: 0.84rem; font-weight: 700; }
+    .cmd-desc { font-size: 0.75rem; color: var(--muted); margin-top: 2px; }
+    .cmd-tag { font-size: 0.65rem; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: var(--card-solid); color: var(--muted); flex-shrink: 0; }
+    .cmd-tag.premium { background: #fef3c7; color: #92400e; }
+    .cmd-tag.owner { background: #0a0a0a; color: #ffffff; }
+
+    /* Logs */
+    .logs {
+      background: #0a0a0c;
+      color: #e4e4e7;
+      border-radius: 18px;
+      padding: 14px;
+      height: 310px;
+      overflow-y: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      line-height: 1.6;
+    }
+    .log-line { margin-bottom: 3px; word-break: break-word; }
+    .log-t { color: #71717a; margin-right: 6px; }
+    .log-success { color: #34d399; }
+    .log-warn { color: #fbbf24; }
+    .log-error { color: #f87171; }
+    .log-cmd { color: #c4b5fd; }
+
+    /* Floating Pill Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      bottom: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 480px;
+      z-index: 50;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      padding: 6px;
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.16);
+    }
+    body.dark .bottom-nav { background: rgba(24, 24, 27, 0.95); }
+    .bnav-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 10px 4px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 0.72rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .bnav-btn.active { background: var(--ink); color: var(--card-solid); }
+
+    /* Bottom Sheet Menu */
+    .sheet-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(4px);
+      z-index: 70;
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+    }
+    .sheet-bg.open { display: flex; }
+    .sheet {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card-solid);
+      border-radius: 28px 28px 0 0;
+      padding: 20px 20px 30px;
+      max-height: 82vh;
+      overflow-y: auto;
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .sheet-head h3 { font-size: 1.15rem; font-weight: 800; }
+    .sheet-sec { font-size: 0.7rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin: 14px 0 6px; }
+    .sheet-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 13px 10px;
+      border-radius: 14px;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+    .sheet-item:active { background: var(--pill-bg); }
+    .sheet-item b { display: block; font-size: 0.92rem; }
+    .sheet-item span { font-size: 0.75rem; color: var(--muted); }
+
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 90;
+      padding: 20px;
+    }
+    .modal { width: 100%; max-width: 340px; background: var(--card-solid); border-radius: 24px; padding: 24px; }
+
+    .toast {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--ink);
+      color: var(--card-solid);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 95;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .set-title { font-size: .92rem; font-weight: 700; margin: 0 0 10px; display: flex; justify-content: space-between; align-items: center; }
+    .set-label { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; margin-bottom: 4px; font-size: .82rem; font-weight: 600; }
+    .set-badge { font-size: .64rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; letter-spacing: .3px; }
+    .set-badge.free { background: rgba(16,185,129,.14); color: #047857; }
+    .set-badge.premium { background: #fef3c7; color: #92400e; }
+    .set-badge.owner { background: #0a0a0a; color: #fff; }
+    body.dark .set-badge.free { color: #6ee7b7; }
+    body.dark .set-badge.owner { background: #fafafa; color: #0a0a0a; }
+    .prayer-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 6px; }
+    .prayer-cell { background: rgba(0,0,0,.04); border: 1px solid var(--border); border-radius: 10px; padding: 7px 4px; text-align: center; }
+    body.dark .prayer-cell { background: rgba(255,255,255,.06); }
+    .prayer-cell .p-name { font-size: .66rem; color: var(--muted); font-weight: 600; }
+    .prayer-cell .p-time { font-size: .82rem; font-weight: 700; margin-top: 2px; }
+    .grp-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+    .grp-row:last-child { border-bottom: none; }
+    .grp-info { min-width: 0; flex: 1; }
+    .grp-name { font-size: .84rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .grp-sub { font-size: .68rem; color: var(--muted); }
+    .grp-actions { display: flex; gap: 5px; flex-shrink: 0; }
+    .pill-toggle { font-size: .68rem; font-weight: 700; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; }
+    .pill-toggle.on { background: #0a0a0a; color: #fff; border-color: #0a0a0a; }
+    body.dark .pill-toggle.on { background: #fafafa; color: #0a0a0a; border-color: #fafafa; }
+    .row-inline { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+    .row-inline input { margin-bottom: 0; flex: 1; }
+    textarea { width: 100%; min-height: 68px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); padding: 10px 12px; font-family: inherit; font-size: .84rem; resize: vertical; }
+    .locked-field { opacity: .62; }
+  
+    /* === v7 RED & BLACK LIQUID GLASS (60FPS GPU-ACCELERATED) === */
+    :root {
+      --bg-veil: rgba(247, 247, 249, 0.52);
+      --card: rgba(255, 255, 255, 0.66);
+      --card-solid: #ffffff;
+      --ink: #0b0b0e;
+      --muted: #52525b;
+      --line: rgba(220, 38, 38, 0.16);
+      --pill-bg: rgba(255, 255, 255, 0.72);
+      --black-card: rgba(12, 12, 16, 0.88);
+      --black-ink: #ffffff;
+      --accent-red: #dc2626;
+      --accent-red-soft: rgba(220, 38, 38, 0.12);
+      --shadow: 0 10px 30px rgba(15, 15, 20, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      --radius: 22px;
+    }
+
+    body.dark {
+      --bg-veil: rgba(6, 6, 8, 0.58);
+      --card: rgba(14, 14, 18, 0.66);
+      --card-solid: #0f0f13;
+      --ink: #fafafa;
+      --muted: #a1a1aa;
+      --line: rgba(239, 68, 68, 0.24);
+      --pill-bg: rgba(22, 16, 18, 0.76);
+      --black-card: rgba(8, 8, 10, 0.88);
+      --black-ink: #ffffff;
+      --accent-red: #ef4444;
+      --accent-red-soft: rgba(239, 68, 68, 0.18);
+      --shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    body {
+      background: #f7f7f9;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    body.dark {
+      background: #060608;
+    }
+
+    .card, .hero, .nav-bar, .bottom-nav, .topbar, .stat-card, .group-card, .cmd-card {
+      background: var(--card) !important;
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border: 1px solid var(--line) !important;
+      box-shadow: var(--shadow) !important;
+      transform: translateZ(0);
+    }
+
+    .hero, .card-dark {
+      background: linear-gradient(145deg, rgba(16, 8, 10, 0.90), rgba(10, 10, 13, 0.86)) !important;
+      border: 1px solid rgba(239, 68, 68, 0.36) !important;
+      color: #ffffff !important;
+    }
+
+    button, .btn, .tab-btn, .pill-btn, input, select, textarea {
+      transition: transform 0.14s cubic-bezier(.22,1,.36,1), background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+      will-change: transform;
+    }
+    button:active, .btn:active, .tab-btn:active, .pill-btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn-primary, .tab-btn.active, .pill-btn.active, .badge-on, button.active {
+      background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%) !important;
+      border-color: rgba(252, 165, 165, 0.38) !important;
+      color: #ffffff !important;
+      box-shadow: 0 6px 18px rgba(220, 38, 38, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    }
+
+    input, select, textarea {
+      background: var(--pill-bg) !important;
+      border: 1px solid var(--line) !important;
+      color: var(--ink) !important;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent-red) !important;
+      box-shadow: 0 0 0 3px var(--accent-red-soft);
+    }
+
+    .bottom-nav {
+      border-radius: 999px !important;
+      padding: 6px 8px !important;
+      border: 1px solid var(--line) !important;
+    }
+    .bottom-nav button {
+      border-radius: 999px !important;
+    }
+
+  
+    /* === FIX v7.1: Center Bottom Nav, Lock Red-Black Theme & Rounded Hero === */
+    .topbar {
+      padding: 12px 16px !important;
+      background: rgba(10, 10, 14, 0.72) !important;
+      backdrop-filter: blur(18px) saturate(150%);
+      -webkit-backdrop-filter: blur(18px) saturate(150%);
+      border-bottom: 1px solid rgba(239, 68, 68, 0.22) !important;
+      transform: none !important;
+    }
+
+    .hero {
+      border-radius: 28px !important;
+      padding: 28px 20px 24px !important;
+      margin: 8px 0 14px !important;
+      background: linear-gradient(155deg, rgba(28, 10, 13, 0.88) 0%, rgba(12, 10, 14, 0.84) 55%, rgba(8, 8, 12, 0.90) 100%) !important;
+      border: 1px solid rgba(239, 68, 68, 0.34) !important;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+      overflow: hidden;
+    }
+    .hero h1 {
+      letter-spacing: -0.025em;
+    }
+
+    .card, .stat-card, .group-card, .cmd-card {
+      border-radius: 24px !important;
+    }
+
+    .bottom-nav {
+      position: fixed !important;
+      bottom: 14px !important;
+      left: 50% !important;
+      right: auto !important;
+      transform: translateX(-50%) translateZ(0) !important;
+      width: calc(100% - 24px) !important;
+      max-width: 480px !important;
+      z-index: 50 !important;
+      border-radius: 999px !important;
+      padding: 6px !important;
+      background: rgba(14, 12, 16, 0.86) !important;
+      backdrop-filter: blur(22px) saturate(165%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+      border: 1px solid rgba(239, 68, 68, 0.28) !important;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.10) !important;
+    }
+    .bottom-nav button {
+      border-radius: 999px !important;
+      padding: 10px 6px !important;
+      white-space: nowrap;
+    }
+    #themeBtn {
+      display: none !important;
+    }
+
+  
+    /* === v8: iPhone Liquid Glass Sliding Pill + Ultra-Smooth 60fps Scrolling === */
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+
+    /* Ringankan blur pada kartu yang di-scroll agar Android Chrome tetap 60fps stabil */
+    .card, .stat-card, .group-card, .cmd-card {
+      backdrop-filter: blur(12px) saturate(140%) !important;
+      -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
+      contain: layout style;
+    }
+
+    /* Glass nav bar tetap jernih seperti iOS Liquid Glass */
+    .bottom-nav {
+      display: grid !important;
+      grid-template-columns: repeat(5, 1fr) !important;
+      align-items: center !important;
+      gap: 0 !important;
+      padding: 6px !important;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      background: linear-gradient(180deg, rgba(28, 22, 26, 0.72) 0%, rgba(12, 10, 14, 0.84) 100%) !important;
+      backdrop-filter: blur(22px) saturate(180%) !important;
+      -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
+      border: 1px solid rgba(255, 255, 255, 0.16) !important;
+      box-shadow:
+        0 14px 36px rgba(0, 0, 0, 0.62),
+        0 0 0 1px rgba(239, 68, 68, 0.18),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+    }
+
+    .bnav-glass-pill {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      left: 6px;
+      width: calc((100% - 12px) / 5);
+      border-radius: 999px;
+      z-index: 0;
+      pointer-events: none;
+      will-change: transform;
+      transform: translate3d(0, 0, 0);
+      transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+      background: linear-gradient(
+        180deg,
+        rgba(248, 113, 113, 0.42) 0%,
+        rgba(220, 38, 38, 0.78) 52%,
+        rgba(153, 27, 27, 0.90) 100%
+      );
+      border: 1px solid rgba(255, 255, 255, 0.30);
+      box-shadow:
+        0 6px 20px rgba(220, 38, 38, 0.44),
+        inset 0 1px 1px rgba(255, 255, 255, 0.50),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.28);
+    }
+
+    .bnav-glass-pill::after {
+      content: '';
+      position: absolute;
+      top: 2px;
+      left: 12%;
+      right: 12%;
+      height: 40%;
+      border-radius: 999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.36) 0%, rgba(255, 255, 255, 0) 100%);
+      pointer-events: none;
+    }
+
+    .bnav-glass-pill.is-dragging {
+      transition: none !important;
+      box-shadow:
+        0 8px 24px rgba(239, 68, 68, 0.56),
+        inset 0 1px 2px rgba(255, 255, 255, 0.60);
+    }
+
+    .bottom-nav .bnav-btn {
+      position: relative;
+      z-index: 1;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      color: rgba(244, 244, 245, 0.70) !important;
+      font-weight: 600 !important;
+      font-size: 12.5px !important;
+      padding: 11px 4px !important;
+      border-radius: 999px !important;
+      transition: color 0.22s ease, transform 0.16s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+
+    .bottom-nav .bnav-btn.active {
+      color: #ffffff !important;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+    }
+    .bottom-nav .bnav-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Smooth tab switch animation (GPU only) */
+    .tab-panel.active, .tab-pane.active, section.active {
+      animation: tabFadeSlide 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes tabFadeSlide {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+
+  
+    /* === v9: Dynamic LOCKED / UNLOCKED & DEVELOPER Badges === */
+    .tier-badge.developer {
+      background: linear-gradient(135deg, #dc2626, #7f1d1d) !important;
+      color: #ffffff !important;
+      border: 1px solid rgba(254, 202, 202, 0.35);
+    }
+    .set-badge.is-unlocked {
+      background: rgba(16, 185, 129, 0.18) !important;
+      color: #6ee7b7 !important;
+      border: 1px solid rgba(16, 185, 129, 0.42) !important;
+    }
+    .set-badge.is-locked {
+      background: rgba(239, 68, 68, 0.16) !important;
+      color: #fca5a5 !important;
+      border: 1px solid rgba(239, 68, 68, 0.36) !important;
+    }
+    .set-badge.free {
+      background: rgba(255, 255, 255, 0.10);
+      color: #e4e4e7;
+    }
+    .inbox-item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(239, 68, 68, 0.20);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .inbox-item-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+      font-size: 12px;
+    }
+
+  </style>
+</head>
+<body class="dark">
+  <div class="bg-photo"></div>
+  <div class="bg-veil"></div>
+
+  <div id="authModal" class="modal-bg">
+    <div class="modal">
+      <h3 style="margin-bottom:6px;font-weight:800;">Login Dashboard</h3>
+      <p class="micro" style="margin-bottom:14px;">Masukkan ADMIN_PASSWORD dari Railway.</p>
+      <input type="password" id="adminPassInput" placeholder="Password admin" />
+      <button class="btn btn-black btn-full" onclick="submitPassword()">Masuk</button>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="logo">
+      <span class="logo-dot"></span>
+      <span id="titleBot">MORREN</span>
+    </div>
+    <div class="top-actions">
+      <button class="status-chip" onclick="goTab('connect')">
+        <span id="statusDot" class="sdot"></span>
+        <span id="statusText">Offline</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- HOME -->
+    <section id="panel-home" class="panel active">
+      <div class="hero">
+        <h1>Bot WhatsApp<br>yang langsung jadi.</h1>
+        <p>Stiker brat auto-fit, stiker video suara gratis (.stcaudio), chat iPhone (.iqc), dan 706 perintah aktif di Railway.</p>
+        <div class="hero-btns">
+          <button class="btn btn-black" onclick="goTab('connect')">Hubungkan WA</button>
+          <button class="btn btn-outline" onclick="goTab('plans')">Lihat Paket</button>
+        </div>
+        <div class="micro">Status akses saat ini: <span id="homeTierBadge" class="tier-badge">Free</span></div>
+      </div>
+
+      <div class="black-card">
+        <h2>Buka semua fitur spesial.</h2>
+        <p>Tersedia paket Premium (Rp 30.000) dan Owner / All Access (Rp 70.000). Beli langsung lewat WhatsApp owner.</p>
+        <div style="display:flex;align-items:baseline;gap:10px;margin-bottom:14px;">
+          <span class="big-num" id="statCmdsBlack">706</span>
+          <span style="font-size:0.84rem;color:#a1a1aa;font-weight:600;">perintah aktif di 7 kategori</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-white btn-sm" style="flex:1;" onclick="goTab('plans')">Pilih Paket</button>
+          <a class="btn btn-outline btn-sm" style="flex:1;background:transparent;color:#fff;border-color:rgba(255,255,255,0.28);" href="https://wa.me/6285768114184?text=Halo%20saya%20mau%20tanya%20key%20Morren%20Bot" target="_blank" rel="noopener">Chat Owner</a>
+        </div>
+      </div>
+
+      <div class="stat-row">
+        <div class="card stat-card">
+          <div class="stat-big" id="statExec">0</div>
+          <div class="stat-lbl">Perintah dijalankan</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-big" id="statUsers">0</div>
+          <div class="stat-lbl">Pengguna aktif</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div>
+            <div class="stat-big" id="statUptime">0d</div>
+            <div class="stat-lbl">Uptime server</div>
+          </div>
+          <span id="statGroups" class="tier-badge">0 grup</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONNECT -->
+    <section id="panel-connect" class="panel">
+      <div class="hero" style="text-align:left;padding-top:6px;">
+        <h1 style="font-size:1.85rem;">Koneksi WhatsApp</h1>
+        <p style="margin:0;text-align:left;">Pilih Scan QR atau Kode Pairing, lalu tekan Start.</p>
+      </div>
+
+      <div class="card">
+        <div class="seg">
+          <button class="seg-btn active" id="segQr" onclick="setMode('qr')">Scan QR</button>
+          <button class="seg-btn" id="segPairing" onclick="setMode('pairing')">Pairing</button>
+          <button class="seg-btn" onclick="logoutBot()">Reset</button>
+        </div>
+
+        <div id="pairingInputWrap" style="display:none;">
+          <label>Nomor WA Bot (format 628xxx tanpa + atau spasi)</label>
+          <input id="phoneInput" type="tel" inputmode="numeric" placeholder="6281234567890" />
+        </div>
+
+        <div class="dashed-stage" id="loginDisplay">
+          <b style="font-size:0.95rem;">Siap menghubungkan</b>
+          <div class="micro">Tekan tombol Start di bawah untuk memunculkan QR / Kode Pairing.</div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">
+          <button class="btn btn-black btn-sm" onclick="startBot()">Start</button>
+          <button class="btn btn-outline btn-sm" onclick="restartBot()">Restart</button>
+          <button class="btn btn-red btn-sm" onclick="stopBot()">Stop</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANS & KEY UNLOCK -->
+    <section id="panel-plans" class="panel">
+      <div class="hero" style="text-align:left;padding-top:6px;">
+        <h1 style="font-size:1.85rem;">Paket & Harga</h1>
+        <p style="margin:0;text-align:left;">Buka fitur spesial dengan key resmi dari owner.</p>
+      </div>
+
+      <div class="plan-grid">
+        <div class="plan">
+          <div>
+            <div class="plan-tag">Premium</div>
+            <div class="plan-price">Rp 30k</div>
+            <div class="plan-desc" style="margin-top:8px;">Buka 34 fitur spesial: .iqctema, .iqcc, brat warna, Minecraft API, .qr, .gacha, dan lainnya.</div>
+          </div>
+          <a class="btn btn-black btn-sm btn-full" href="https://wa.me/6285768114184?text=Halo%2C%20saya%20mau%20beli%20key%20Premium%20Morren%20Bot%20(Rp%2030.000)" target="_blank" rel="noopener">Beli Premium</a>
+        </div>
+
+        <div class="plan featured">
+          <div>
+            <div class="plan-tag">Owner • Buka Semua</div>
+            <div class="plan-price">Rp 70k</div>
+            <div class="plan-desc" style="margin-top:8px;">Akses penuh seluruh 706 fitur termasuk fitur Premium dan semua kontrol Owner Only.</div>
+          </div>
+          <a class="btn btn-white btn-sm btn-full" href="https://wa.me/6285768114184?text=Halo%2C%20saya%20mau%20beli%20key%20Owner%20Morren%20Bot%20(Rp%2070.000)" target="_blank" rel="noopener">Beli Owner</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <b style="font-size:0.95rem;">Punya Key? Aktifkan di sini</b>
+          <span id="panelTierBadge" class="tier-badge">Free</span>
+        </div>
+        <div class="micro" style="margin-bottom:12px;">Status Free tetap bisa pakai 622 fitur dasar termasuk .brat dan .stcaudio. Di WhatsApp gunakan perintah .claimkey &lt;kode&gt;.</div>
+        <input id="unlockKeyInput" type="text" placeholder="Masukkan key Premium / Owner / Developer" />
+        <button class="btn btn-black btn-full" onclick="unlockKey()">Aktifkan Key</button>
+      </div>
+      <div class="card" id="saranCard">
+        <div class="set-title">
+          <span>Saran Tambah Fitur</span>
+          <span class="set-badge free">FREE</span>
+        </div>
+        <div class="micro">Punya ide fitur baru untuk MORREN BOT? Kirim langsung ke owner dari sini.</div>
+        <label style="margin-top:8px;">Nama Kamu (opsional)</label>
+        <input id="saranName" type="text" placeholder="Contoh: Raka" />
+        <label>Saran / Ide Fitur</label>
+        <textarea id="saranText" placeholder="Contoh: Tambahin fitur downloader TikTok tanpa watermark..."></textarea>
+        <div class="row-inline">
+          <button class="btn btn-black btn-sm" style="flex:1" onclick="sendSuggestion()">Kirim Saran</button>
+          <a class="btn btn-outline btn-sm" style="flex:1;text-align:center;text-decoration:none;" href="https://wa.me/6285768114184?text=Halo%20Owner%20Morren%20Bot%2C%20saya%20mau%20kasih%20saran%20fitur%3A%20" target="_blank">Kirim via WA</a>
+        </div>
+        <div id="saranList" style="margin-top:10px;"></div>
+      </div>
+    </section>
+
+    <!-- FEATURES -->
+    <section id="panel-features" class="panel">
+      <div class="hero" style="text-align:left;padding-top:6px;">
+        <h1 style="font-size:1.85rem;">Daftar Fitur</h1>
+        <p style="margin:0;text-align:left;">Cari perintah Free, Premium, atau Owner.</p>
+      </div>
+      <div class="card">
+        <input id="cmdSearch" type="text" placeholder="Cari... brat, stcaudio, iqc, mcstatus" oninput="searchCommands()" />
+        <div class="cmd-grid" id="cmdList"></div>
+      </div>
+    </section>
+
+    <!-- CONSOLE -->
+    <section id="panel-logs" class="panel">
+      <div class="hero" style="text-align:left;padding-top:6px;">
+        <h1 style="font-size:1.85rem;">Console Log</h1>
+        <p style="margin:0;text-align:left;">Aktivitas server realtime.</p>
+      </div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+          <b style="font-size:0.86rem;">Log</b>
+          <button class="btn btn-outline btn-sm" onclick="clearLogsView()">Bersihkan</button>
+        </div>
+        <div class="logs" id="logBox"></div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section id="panel-settings" class="panel">
+      <div class="hero" style="text-align:left;padding-top:6px;">
+        <h1 style="font-size:1.85rem;">Pengaturan</h1>
+        <p style="margin:0;text-align:left;">50 opsi bot • Nama tetap <b>MORREN BOT</b> • Semua fitur sholat <b>FREE</b>.</p>
+      </div>
+
+      <!-- LIVE JADWAL SHOLAT -->
+      <div class="card">
+        <div class="set-title">
+          <span>Jadwal Sholat Real-Time</span>
+          <span class="set-badge free" id="prayerNextBadge">Memuat...</span>
+        </div>
+        <div class="micro" id="prayerMeta">Kemenag RI • Aladhan API</div>
+        <div class="prayer-grid" id="prayerGrid">
+          <div class="prayer-cell"><div class="p-name">Subuh</div><div class="p-time">--:--</div></div>
+          <div class="prayer-cell"><div class="p-name">Dzuhur</div><div class="p-time">--:--</div></div>
+          <div class="prayer-cell"><div class="p-name">Ashar</div><div class="p-time">--:--</div></div>
+          <div class="prayer-cell"><div class="p-name">Maghrib</div><div class="p-time">--:--</div></div>
+          <div class="prayer-cell"><div class="p-name">Isya</div><div class="p-time">--:--</div></div>
+        </div>
+        <div class="row-inline">
+          <button class="btn btn-outline btn-sm" style="flex:1" onclick="loadPrayerTimes()">Refresh Jadwal</button>
+          <button class="btn btn-black btn-sm" style="flex:1" onclick="testPrayerSend()">Test Kirim Sholat</button>
+        </div>
+      </div>
+
+      <!-- KELOLA GRUP -->
+      <div class="card">
+        <div class="set-title">
+          <span>Kelola Grup WhatsApp</span>
+          <span class="set-badge premium">PREM</span>
+        </div>
+        <div class="micro">Pilih grup mana saja yang boleh memakai bot &amp; menerima pengingat sholat otomatis.</div>
+        <div class="row-inline">
+          <button class="btn btn-outline btn-sm" onclick="refreshGroupsList()">Refresh Grup</button>
+          <span class="micro" id="groupsCountText">0 grup terdeteksi</span>
+        </div>
+        <div id="groupsList" style="margin-top:8px;">
+          <div class="micro">Belum ada grup terdeteksi. Sambungkan WhatsApp lalu tekan Refresh Grup.</div>
+        </div>
+        <div class="row-inline" style="margin-top:10px;">
+          <input id="manualGroupJid" type="text" placeholder="Tambah ID grup: 120363...@g.us" />
+          <button class="btn btn-black btn-sm" onclick="addManualGroup()">Tambah</button>
+        </div>
+      </div>
+
+      <!-- 1. IDENTITAS & TAMPILAN (6 FREE) -->
+      <div class="card">
+        <div class="set-title"><span>1. Identitas &amp; Tampilan (6)</span><span class="set-badge free">FREE</span></div>
+        <div class="micro" style="margin-bottom:6px;">Nama Bot terkunci permanen: <b>MORREN BOT</b> (auto reaksi selalu aktif).</div>
+        <div class="set-label"><span>1. Prefix Perintah</span><span class="set-badge free">FREE</span></div>
+        <input id="cfgPrefix" type="text" />
+        <div class="set-label"><span>2. Nama Owner</span><span class="set-badge free">FREE</span></div>
+        <input id="cfgOwnerName" type="text" />
+        <div class="set-label"><span>3. Pack Name Sticker</span><span class="set-badge free">FREE</span></div>
+        <input id="cfgPackName" type="text" />
+        <div class="set-label"><span>4. Author Sticker</span><span class="set-badge free">FREE</span></div>
+        <input id="cfgAuthorName" type="text" />
+        <div class="set-label"><span>5. Gaya Menu</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgMenuStyle"><option value="box">Kotak Unicode (Default)</option><option value="minimal">Minimal</option></select>
+        <div class="set-label"><span>6. Tampilkan Footer Bot</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgShowFooter"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+      </div>
+
+      <!-- 2. PENGINGAT WAKTU SHOLAT (12 FREE) -->
+      <div class="card">
+        <div class="set-title"><span>2. Pengingat Waktu Sholat (12)</span><span class="set-badge free">FREE</span></div>
+        <div class="set-label"><span>7. Aktifkan Pengingat Sholat Otomatis</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerEnabled"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>8. Kota Jadwal Sholat</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerCity">
+          <option value="Random">Random (Acak Kota Indonesia)</option>
+          <option value="Bengkulu">Bengkulu</option>
+          <option value="Jakarta">Jakarta</option>
+          <option value="Bandung">Bandung</option>
+          <option value="Surabaya">Surabaya</option>
+          <option value="Yogyakarta">Yogyakarta</option>
+          <option value="Semarang">Semarang</option>
+          <option value="Medan">Medan</option>
+          <option value="Palembang">Palembang</option>
+          <option value="Makassar">Makassar</option>
+          <option value="Balikpapan">Balikpapan</option>
+          <option value="Denpasar">Denpasar</option>
+          <option value="Padang">Padang</option>
+          <option value="Pekanbaru">Pekanbaru</option>
+          <option value="Pontianak">Pontianak</option>
+          <option value="Banjarmasin">Banjarmasin</option>
+          <option value="Manado">Manado</option>
+        </select>
+        <div class="set-label"><span>9. Zona Waktu Indonesia</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerTz">
+          <option value="Asia/Jakarta">WIB (Asia/Jakarta)</option>
+          <option value="Asia/Makassar">WITA (Asia/Makassar)</option>
+          <option value="Asia/Jayapura">WIT (Asia/Jayapura)</option>
+        </select>
+        <div class="set-label"><span>10. Notifikasi Subuh</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerSubuh"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>11. Notifikasi Dzuhur</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerDzuhur"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>12. Notifikasi Ashar</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerAshar"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>13. Notifikasi Maghrib</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerMaghrib"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>14. Notifikasi Isya</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerIsya"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>15. Ingatkan Sebelum Adzan</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerPre"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>16. Menit Sebelum Adzan (1-30)</span><span class="set-badge free">FREE</span></div>
+        <input id="cfgPrayerPreMin" type="number" min="1" max="30" />
+        <div class="set-label"><span>17. Target Kirim Sholat</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgPrayerTarget">
+          <option value="enabled_groups">Hanya Grup yg Dicentang Sholat</option>
+          <option value="all_groups">Semua Grup yang Diikuti Bot</option>
+        </select>
+        <div class="set-label"><span>18. Pesan Kustom ({sholat}, {jam}, {kota})</span><span class="set-badge free">FREE</span></div>
+        <textarea id="cfgPrayerMsg" placeholder="Kosongkan untuk format bawaan Morren Bot..."></textarea>
+      </div>
+
+      <!-- 3. PERILAKU & KEAMANAN (12) -->
+      <div class="card">
+        <div class="set-title"><span>3. Perilaku &amp; Keamanan (12)</span></div>
+        <div class="set-label"><span>19. Auto Read (Centang Biru)</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgAutoRead"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>20. Teks Bantuan Jika Stiker Kosong</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgAutoStickerText"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>21. Catat Perintah ke Console Web</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgLogCommands"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>22. Balas Dengan Quote/Reply</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgReplyQuote"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>23. Auto Typing (Mengetik)</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAutoTyping" data-tier="premium"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>24. Auto Recording (Merekam)</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAutoRecord" data-tier="premium"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>25. Anti Spam Perintah</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAntiSpam" data-tier="premium"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>26. Cooldown Anti Spam (detik)</span><span class="set-badge premium">PREM</span></div>
+        <input id="cfgSpamCd" data-tier="premium" type="number" min="1" max="30" />
+        <div class="set-label"><span>27. Batas Panjang Teks Perintah</span><span class="set-badge premium">PREM</span></div>
+        <input id="cfgMaxTextLen" data-tier="premium" type="number" min="50" max="2000" />
+        <div class="set-label"><span>28. Mode Bot</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgMode" data-tier="owner"><option value="public">Public (Semua orang)</option><option value="self">Self (Khusus Owner)</option></select>
+        <div class="set-label"><span>29. Mode Maintenance</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgMaint" data-tier="owner"><option value="false">Normal (Aktif)</option><option value="true">Maintenance</option></select>
+        <div class="set-label"><span>30. Pesan Saat Maintenance</span><span class="set-badge owner">OWNER</span></div>
+        <input id="cfgMaintMsg" data-tier="owner" type="text" />
+      </div>
+
+      <!-- 4. KONTROL GRUP & MODERASI (12) -->
+      <div class="card">
+        <div class="set-title"><span>4. Kontrol Grup &amp; Moderasi (12)</span></div>
+        <div class="set-label"><span>31. Welcome Member Baru (Default)</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgWelcomeDef"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>32. Goodbye Member Keluar (Default)</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgGoodbyeDef"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>33. Auto Balas Status AFK di Grup</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgAfkAuto"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>34. Mode Izin Grup</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgGroupAccessMode" data-tier="premium">
+          <option value="all">Semua Grup</option>
+          <option value="allowlist">Hanya Grup yg Dicentang di Atas</option>
+        </select>
+        <div class="set-label"><span>35. Anti Link Grup (Default)</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAntiLinkDef" data-tier="premium"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>36. Aksi Anti Link</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAntiLinkAct" data-tier="premium"><option value="delete">Hapus Pesan</option><option value="warn">Beri Peringatan</option><option value="kick">Keluarkan</option></select>
+        <div class="set-label"><span>37. Maks Peringatan Grup</span><span class="set-badge premium">PREM</span></div>
+        <input id="cfgMaxWarns" data-tier="premium" type="number" min="1" max="10" />
+        <div class="set-label"><span>38. Peringatan Kata Kasar</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAntiToxicWarn" data-tier="premium"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>39. Hanya Balas di Grup</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgGroupOnly" data-tier="owner"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>40. Hanya Balas Chat Pribadi</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgPrivateOnly" data-tier="owner"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>41. Filter Kata Kasar Otomatis</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgAntiBadwordDef" data-tier="owner"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>42. Izinkan .menu Saat Grup Mute</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgMuteBypass" data-tier="owner"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+      </div>
+
+      <!-- 5. OWNER, SISTEM & LIMIT (8) -->
+      <div class="card">
+        <div class="set-title"><span>5. Owner, Sistem &amp; Limit (8)</span></div>
+        <div class="set-label"><span>43. Bonus Koin Daily</span><span class="set-badge premium">PREM</span></div>
+        <input id="cfgDailyCoin" data-tier="premium" type="number" min="10" max="5000" />
+        <div class="set-label"><span>44. XP per Perintah</span><span class="set-badge premium">PREM</span></div>
+        <input id="cfgXpCmd" data-tier="premium" type="number" min="1" max="100" />
+        <div class="set-label"><span>45. Maks Durasi .stcaudio (detik)</span><span class="set-badge premium">PREM</span></div>
+        <input id="cfgMaxStcDur" data-tier="premium" type="number" min="1" max="10" />
+        <div class="set-label"><span>46. Tombol Menu Interaktif</span><span class="set-badge premium">PREM</span></div>
+        <select id="cfgAllowIntMenu" data-tier="premium"><option value="true">Aktif</option><option value="false">Nonaktif</option></select>
+        <div class="set-label"><span>47. Nomor WhatsApp Owner (628...)</span><span class="set-badge owner">OWNER</span></div>
+        <input id="cfgOwnerNum" data-tier="owner" type="tel" />
+        <div class="set-label"><span>48. Tolak Panggilan WA Otomatis</span><span class="set-badge owner">OWNER</span></div>
+        <select id="cfgRejectCall" data-tier="owner"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>49. Auto Start Bot 24/7 (Semua Paket)</span><span class="set-badge free">FREE</span></div>
+        <select id="cfgAutoStart" data-tier="free"><option value="false">Nonaktif</option><option value="true">Aktif</option></select>
+        <div class="set-label"><span>50. Pesan User Diblokir/Banned</span><span class="set-badge owner">OWNER</span></div>
+        <input id="cfgBlockedMsg" data-tier="owner" type="text" />
+      </div>
+
+      <div class="card">
+        <div class="set-title"><span>Link Website di Balasan .menu</span><span class="set-badge free">URL</span></div>
+        <div class="micro">Link ini otomatis tampil di balasan promo setelah user mengetik <b>.menu</b>.</div>
+        <div class="row-inline">
+          <input id="cfgWebUrl" type="url" placeholder="https://domain-railway-kamu.up.railway.app" />
+          <button class="btn btn-outline btn-sm" onclick="saveWebUrl()">Simpan Link</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <button class="btn btn-black btn-full" onclick="saveConfig()">Simpan Semua 50 Pengaturan</button>
+        <div class="micro" style="margin-top:8px;text-align:center;">Opsi bertanda PREM / OWNER dibuka dengan key di tab <b style="cursor:pointer;text-decoration:underline" onclick="goTab('plans')">Paket</b>.</div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Bottom Pill Nav -->
+  <nav class="bottom-nav" id="bottomNav">
+    <span class="bnav-glass-pill" id="bnavGlassPill" aria-hidden="true"></span>
+    <button class="bnav-btn active" data-tab="home" onclick="goTab('home')">Home</button>
+    <button class="bnav-btn" data-tab="connect" onclick="goTab('connect')">Koneksi</button>
+    <button class="bnav-btn" data-tab="plans" onclick="goTab('plans')">Paket</button>
+    <button class="bnav-btn" data-tab="features" onclick="goTab('features')">Fitur</button>
+    <button class="bnav-btn" data-tab="menu" onclick="openSheet()">Menu</button>
+  </nav>
+
+  <!-- Bottom Sheet Menu -->
+  <div id="menuSheet" class="sheet-bg" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">
+      <div class="sheet-head">
+        <h3>Menu</h3>
+        <button class="icon-btn" onclick="closeSheet()">Tutup</button>
+      </div>
+      <div class="sheet-sec">Kontrol</div>
+      <div class="sheet-item" onclick="goTab('connect');closeSheet()"><div><b>Koneksi WhatsApp</b><span>Scan QR Code atau Kode Pairing</span></div><span>›</span></div>
+      <div class="sheet-item" onclick="goTab('logs');closeSheet()"><div><b>Console Log</b><span>Pantau pesan dan proses bot</span></div><span>›</span></div>
+      <div class="sheet-item" onclick="goTab('settings');closeSheet()"><div><b>Pengaturan Bot (50)</b><span>Grup, jadwal sholat, mode, limit</span></div><span>›</span></div>
+      <div class="sheet-item" onclick="scrollToSaran();closeSheet()"><div><b>Saran Tambah Fitur</b><span>Kirim ide fitur baru ke owner</span></div><span>›</span></div>
+      <div class="sheet-item" id="sheetDevInboxItem" style="display:none;" onclick="scrollToDevInbox();closeSheet()"><div><b>Kotak Masuk Saran (DEV)</b><span>Lihat & kelola semua saran user</span></div><span>›</span></div>
+      <div class="sheet-sec">Beli Akses</div>
+      <a class="sheet-item" href="https://wa.me/6285768114184?text=Halo%2C%20saya%20mau%20beli%20key%20Premium%20Morren%20Bot%20(Rp%2030.000)" target="_blank" rel="noopener"><div><b>Beli Premium — Rp 30.000</b><span>Chat WhatsApp +62 857-6811-4184</span></div><span>›</span></a>
+      <a class="sheet-item" href="https://wa.me/6285768114184?text=Halo%2C%20saya%20mau%20beli%20key%20Owner%20Morren%20Bot%20(Rp%2070.000)" target="_blank" rel="noopener"><div><b>Beli Owner — Rp 70.000</b><span>Buka semua 706 fitur</span></div><span>›</span></a>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Tersimpan</div>
+
+  <script>
+    let selectedMode = 'qr';
+    let adminPassword = localStorage.getItem('morren_pass') || '';
+    let unlockedTier = localStorage.getItem('morren_tier') || 'free';
+    let unlockedTierKey = localStorage.getItem('morren_tier_key') || '';
+    let socket = null;
+    let configInitialized = false;
+    let allLogs = [];
+    let uptimeSeconds = 0;
+    let isConnected = false;
+
+    function updateTierBadges() {
+      const label = unlockedTier === 'owner' ? 'Owner' : unlockedTier === 'premium' ? 'Premium' : 'Free';
+      for (const id of ['homeTierBadge', 'panelTierBadge']) {
+        const el = document.getElementById(id);
+        if (el) {
+          el.textContent = label;
+          el.className = `tier-badge ${unlockedTier}`;
+        }
+      }
+    }
+    updateTierBadges();
+
+    if (localStorage.getItem('morren_theme') === 'dark') {
+      document.body.classList.add('dark');
+      document.getElementById('themeBtn').textContent = 'Light';
+    }
+
+    function toggleTheme() {
+      const dark = document.body.classList.toggle('dark');
+      document.getElementById('themeBtn').textContent = dark ? 'Light' : 'Dark';
+      localStorage.setItem('morren_theme', dark ? 'dark' : 'light');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 2300);
+    }
+
+    function goTab(id) {
+      document.querySelectorAll('.panel').forEach((p) => p.classList.remove('active'));
+      document.getElementById('panel-' + id).classList.add('active');
+      document.querySelectorAll('.bnav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === id));
+      if (typeof window.__syncGlassPill === 'function') window.__syncGlassPill(id);
+      if (id === 'features' && !document.getElementById('cmdList').children.length) searchCommands();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openSheet() { document.getElementById('menuSheet').classList.add('open'); }
+    function closeSheet() { document.getElementById('menuSheet').classList.remove('open'); }
+
+    function apiHeaders() {
+      const h = { 'Content-Type': 'application/json' };
+      if (adminPassword) h['x-admin-password'] = adminPassword;
+      if (unlockedTierKey) h['x-tier-key'] = unlockedTierKey;
+      return h;
+    }
+
+    function setMode(mode) {
+      selectedMode = mode;
+      document.getElementById('segQr').classList.toggle('active', mode === 'qr');
+      document.getElementById('segPairing').classList.toggle('active', mode === 'pairing');
+      document.getElementById('pairingInputWrap').style.display = mode === 'pairing' ? 'block' : 'none';
+    }
+
+    function formatUptime(sec) {
+      if (!sec || sec < 1) return '0d';
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h}j ${m}m`;
+      if (m > 0) return `${m}m ${s}d`;
+      return `${s}d`;
+    }
+
+    setInterval(() => {
+      if (isConnected) {
+        uptimeSeconds++;
+        document.getElementById('statUptime').textContent = formatUptime(uptimeSeconds);
+      }
+    }, 1000);
+
+    function renderLogs() {
+      const box = document.getElementById('logBox');
+      box.innerHTML = '';
+      for (const e of allLogs) {
+        const div = document.createElement('div');
+        div.className = 'log-line';
+        div.innerHTML = `<span class="log-t">${e.time}</span><span class="log-${e.level || 'info'}">${e.message}</span>`;
+        box.appendChild(div);
+      }
+      box.scrollTop = box.scrollHeight;
+    }
+    function clearLogsView() { allLogs = []; renderLogs(); }
+    function addLog(entry) { allLogs.push(entry); if (allLogs.length > 200) allLogs.shift(); renderLogs(); }
+
+    function copyCode(code) {
+      navigator.clipboard.writeText(code.replace(/-/g, ''))
+        .then(() => showToast('Kode disalin'))
+        .catch(() => showToast('Kode: ' + code));
+    }
+
+    function renderState(s) {
+      document.getElementById('statusDot').className = `sdot ${s.status}`;
+      const map = { disconnected: 'Offline', connecting: 'Loading', qr: 'Scan QR', pairing: 'Pairing', connected: 'Online' };
+      document.getElementById('statusText').textContent = map[s.status] || s.status;
+      isConnected = s.status === 'connected';
+      uptimeSeconds = s.uptimeSec || 0;
+
+      document.getElementById('titleBot').textContent = (s.config?.botName || 'MORREN').replace(/\s*BOT$/i, '') || 'MORREN';
+      document.getElementById('statCmdsBlack').textContent = s.totalCommands || 706;
+      document.getElementById('statExec').textContent = s.totalExecutions || 0;
+      document.getElementById('statUsers').textContent = s.totalUsers || 0;
+      document.getElementById('statGroups').textContent = `${s.totalGroups || 0} grup`;
+      document.getElementById('statUptime').textContent = formatUptime(uptimeSeconds);
+
+      if (Array.isArray(s.groups)) {
+        renderGroupsList(s.groups);
+      }
+      if (s.prayerSchedule) {
+        renderPrayerSchedule(s.prayerSchedule, s.nextPrayer);
+      }
+      if (!configInitialized && s.config) {
+        configInitialized = true;
+        const c = s.config;
+        document.getElementById('cfgPrefix').value = c.prefix || '.';
+        document.getElementById('cfgOwnerName').value = c.ownerName || '';
+        document.getElementById('cfgPackName').value = c.packName || 'Morren Bot';
+        document.getElementById('cfgAuthorName').value = c.authorName || 'MORREN';
+        document.getElementById('cfgMenuStyle').value = c.menuStyle || 'box';
+        document.getElementById('cfgShowFooter').value = String(c.showFooter !== false);
+
+        document.getElementById('cfgPrayerEnabled').value = String(c.prayerEnabled !== false);
+        document.getElementById('cfgPrayerCity').value = c.prayerCity || 'Bengkulu';
+        document.getElementById('cfgPrayerTz').value = c.prayerTimezone || 'Asia/Jakarta';
+        document.getElementById('cfgPrayerSubuh').value = String(c.prayerSubuh !== false);
+        document.getElementById('cfgPrayerDzuhur').value = String(c.prayerDzuhur !== false);
+        document.getElementById('cfgPrayerAshar').value = String(c.prayerAshar !== false);
+        document.getElementById('cfgPrayerMaghrib').value = String(c.prayerMaghrib !== false);
+        document.getElementById('cfgPrayerIsya').value = String(c.prayerIsya !== false);
+        document.getElementById('cfgPrayerPre').value = String(Boolean(c.prayerPreNotify));
+        document.getElementById('cfgPrayerPreMin').value = String(c.prayerPreMinutes || 5);
+        document.getElementById('cfgPrayerTarget').value = c.prayerTargetMode || 'enabled_groups';
+        document.getElementById('cfgPrayerMsg').value = c.prayerCustomMessage || '';
+
+        document.getElementById('cfgAutoRead').value = String(Boolean(c.autoRead));
+        document.getElementById('cfgAutoStickerText').value = String(c.autoStickerText !== false);
+        document.getElementById('cfgLogCommands').value = String(c.logCommands !== false);
+        document.getElementById('cfgReplyQuote').value = String(c.replyQuote !== false);
+        document.getElementById('cfgAutoTyping').value = String(Boolean(c.autoTyping));
+        document.getElementById('cfgAutoRecord').value = String(Boolean(c.autoRecord));
+        document.getElementById('cfgAntiSpam').value = String(c.antiSpam !== false);
+        document.getElementById('cfgSpamCd').value = String(c.spamCooldownSec || 3);
+        document.getElementById('cfgMaxTextLen').value = String(c.maxCmdTextLen || 500);
+        document.getElementById('cfgMode').value = c.mode || 'public';
+        document.getElementById('cfgMaint').value = String(Boolean(c.maintenance));
+        document.getElementById('cfgMaintMsg').value = c.maintenanceMsg || '';
+
+        document.getElementById('cfgWelcomeDef').value = String(c.welcomeDefault !== false);
+        document.getElementById('cfgGoodbyeDef').value = String(Boolean(c.goodbyeDefault));
+        document.getElementById('cfgAfkAuto').value = String(c.afkAutoReply !== false);
+        document.getElementById('cfgGroupAccessMode').value = c.groupAccessMode || 'all';
+        document.getElementById('cfgAntiLinkDef').value = String(Boolean(c.antiLinkDefault));
+        document.getElementById('cfgAntiLinkAct').value = c.antiLinkAction || 'delete';
+        document.getElementById('cfgMaxWarns').value = String(c.maxGroupWarns || 3);
+        document.getElementById('cfgAntiToxicWarn').value = String(Boolean(c.antiToxicWarn));
+        document.getElementById('cfgGroupOnly').value = String(Boolean(c.groupOnly));
+        document.getElementById('cfgPrivateOnly').value = String(Boolean(c.privateOnly));
+        document.getElementById('cfgAntiBadwordDef').value = String(Boolean(c.antiBadwordDefault));
+        document.getElementById('cfgMuteBypass').value = String(c.groupMuteBypass !== false);
+
+        document.getElementById('cfgDailyCoin').value = String(c.dailyCoinReward || 100);
+        document.getElementById('cfgXpCmd').value = String(c.xpPerCmd || 5);
+        document.getElementById('cfgMaxStcDur').value = String(c.maxStcDurationSec || 7);
+        document.getElementById('cfgAllowIntMenu').value = String(c.allowInteractiveMenu !== false);
+        document.getElementById('cfgOwnerNum').value = c.ownerNumber || '';
+        document.getElementById('cfgRejectCall').value = String(Boolean(c.rejectCall));
+        document.getElementById('cfgAutoStart').value = String(Boolean(c.autoStart));
+        document.getElementById('cfgBlockedMsg').value = c.blockedMsg || '';
+        if (document.getElementById('cfgWebUrl')) {
+          document.getElementById('cfgWebUrl').value = c.webUrl || window.location.origin;
+        }
+        applyTierLocks();
+        loadSuggestions();
+      }
+
+      const d = document.getElementById('loginDisplay');
+      if (s.status === 'connected') {
+        d.innerHTML = `<b>WhatsApp Terhubung</b><div class="micro">${s.connectedUser?.number || '-'} • ${s.connectedUser?.name || ''}</div>`;
+      } else if (s.qrDataUrl) {
+        d.innerHTML = `<div class="micro">Scan di WhatsApp → Perangkat Tertaut</div><img src="${s.qrDataUrl}" alt="QR Code" />`;
+      } else if (s.pairingCode) {
+        d.innerHTML = `<div class="micro">Masukkan kode ini di WhatsApp</div><div class="pair-code">${s.pairingCode}</div><button class="btn btn-black btn-sm" onclick="copyCode('${s.pairingCode}')">Salin Kode</button>`;
+      } else if (s.status === 'connecting') {
+        d.innerHTML = `<b>Menghubungkan...</b>`;
+      } else {
+        d.innerHTML = `<b>Siap menghubungkan</b><div class="micro">Tekan tombol Start di bawah untuk QR / Kode Pairing.</div>`;
+      }
+
+      if (Array.isArray(s.logs) && allLogs.length === 0) {
+        allLogs = s.logs;
+        renderLogs();
+      }
+    }
+
+    async function unlockKey() {
+      const key = document.getElementById('unlockKeyInput').value.trim();
+      if (!key) { showToast('Masukkan key dulu'); return; }
+      const res = await fetch('/api/unlock', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        unlockedTier = data.tier;
+        unlockedTierKey = key;
+        localStorage.setItem('morren_tier', unlockedTier);
+        localStorage.setItem('morren_tier_key', unlockedTierKey);
+        updateTierBadges();
+        applyTierLocks();
+        showToast(`Akses ${data.label} aktif`);
+      } else {
+        showToast(data.error || 'Key tidak valid');
+      }
+    }
+
+    async function searchCommands() {
+      const q = document.getElementById('cmdSearch').value.trim();
+      const res = await fetch('/api/commands?q=' + encodeURIComponent(q), { headers: apiHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = document.getElementById('cmdList');
+      list.innerHTML = '';
+      for (const c of (data.commands || []).slice(0, 120)) {
+        const tier = c.tier || 'free';
+        const tagLabel = tier === 'owner' ? 'OWNER' : tier === 'premium' ? 'PREM' : 'FREE';
+        const row = document.createElement('div');
+        row.className = 'cmd-row';
+        row.innerHTML = `<div><div class="cmd-name">.${c.name}</div><div class="cmd-desc">${c.desc}</div></div><span class="cmd-tag ${tier}">${tagLabel}</span>`;
+        list.appendChild(row);
+      }
+    }
+
+    async function startBot() {
+      const phoneNumber = document.getElementById('phoneInput').value.trim();
+      if (selectedMode === 'pairing' && !phoneNumber) { showToast('Isi nomor WA dulu (628...)'); return; }
+      await fetch('/api/bot/start', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({ mode: selectedMode, phoneNumber }) });
+      showToast('Memulai Morren Bot');
+    }
+    async function stopBot() { await fetch('/api/bot/stop', { method: 'POST', headers: apiHeaders() }); showToast('Bot dihentikan'); }
+    async function restartBot() { await fetch('/api/bot/restart', { method: 'POST', headers: apiHeaders() }); showToast('Merestart bot'); }
+    async function logoutBot() {
+      if (!confirm('Hapus sesi WhatsApp & login ulang?')) return;
+      await fetch('/api/bot/logout', { method: 'POST', headers: apiHeaders() });
+      showToast('Sesi direset');
+    }
+
+    function applyTierLocks() {
+      const rank = unlockedTier === 'owner' ? 2 : unlockedTier === 'premium' ? 1 : 0;
+      document.querySelectorAll('[data-tier]').forEach((el) => {
+        const req = el.getAttribute('data-tier');
+        const reqRank = req === 'owner' ? 2 : req === 'premium' ? 1 : 0;
+        const locked = rank < reqRank;
+        el.disabled = locked;
+        el.classList.toggle('locked-field', locked);
+      });
+    }
+
+    function renderPrayerSchedule(data, next) {
+      const grid = document.getElementById('prayerGrid');
+      const meta = document.getElementById('prayerMeta');
+      const badge = document.getElementById('prayerNextBadge');
+      if (!data || !Array.isArray(data.schedule) || data.schedule.length === 0) {
+        if (badge) badge.textContent = 'Offline';
+        return;
+      }
+      if (meta) meta.textContent = `${data.city} • ${data.date} • ${data.source || 'Kemenag RI'}`;
+      if (badge) badge.textContent = next ? `${next.label} ${next.time}` : 'Aktif';
+      if (grid) {
+        grid.innerHTML = data.schedule.map((p) =>
+          `<div class="prayer-cell"><div class="p-name">${p.label}</div><div class="p-time">${p.time}</div></div>`
+        ).join('');
+      }
+    }
+
+    async function loadPrayerTimes() {
+      try {
+        const res = await fetch('/api/prayer', { headers: apiHeaders() });
+        const data = await res.json();
+        if (data.ok) {
+          renderPrayerSchedule(data.prayer, data.next);
+          showToast('Jadwal sholat diperbarui');
+        }
+      } catch (_) {
+        showToast('Gagal memuat jadwal sholat');
+      }
+    }
+
+    async function testPrayerSend() {
+      const res = await fetch('/api/prayer/test', { method: 'POST', headers: apiHeaders(), body: JSON.stringify({}) });
+      const data = await res.json();
+      if (res.status === 403) { showToast(data.error || 'Khusus Premium / Owner'); return; }
+      showToast(data.ok ? `Test pengingat ${data.sholat} terkirim` : (data.error || 'Gagal kirim test'));
+    }
+
+    function renderGroupsList(groups) {
+      const wrap = document.getElementById('groupsList');
+      const count = document.getElementById('groupsCountText');
+      if (count) count.textContent = `${groups.length} grup terdeteksi`;
+      if (!wrap) return;
+      if (!groups.length) {
+        wrap.innerHTML = '<div class="micro">Belum ada grup terdeteksi. Sambungkan WhatsApp lalu tekan Refresh Grup.</div>';
+        return;
+      }
+      wrap.innerHTML = groups.map((g) => {
+        const safeJid = String(g.jid).replace(/'/g, '');
+        const safeName = String(g.name || g.jid).replace(/</g, '&lt;');
+        return `
+          <div class="grp-row">
+            <div class="grp-info">
+              <div class="grp-name">${safeName}</div>
+              <div class="grp-sub">${g.size ? g.size + ' anggota • ' : ''}${safeJid}</div>
+            </div>
+            <div class="grp-actions">
+              <button class="pill-toggle ${g.allowed !== false ? 'on' : ''}" onclick="toggleGroup('${safeJid}','allowed',${g.allowed === false})">Bot</button>
+              <button class="pill-toggle ${g.prayer ? 'on' : ''}" onclick="toggleGroup('${safeJid}','prayer',${!g.prayer})">Sholat</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    async function refreshGroupsList() {
+      const res = await fetch('/api/groups/refresh', { method: 'POST', headers: apiHeaders() });
+      const data = await res.json();
+      if (data.ok) {
+        renderGroupsList(data.groups || []);
+        showToast(`${(data.groups || []).length} grup dimuat`);
+      }
+    }
+
+    async function toggleGroup(jid, field, val) {
+      const res = await fetch('/api/groups/update', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ jid, [field]: val }),
+      });
+      const data = await res.json();
+      if (res.status === 403) { showToast(data.error || 'Khusus Premium / Owner'); return; }
+      if (data.ok) {
+        renderGroupsList(data.groups || []);
+        showToast('Pengaturan grup disimpan');
+      } else {
+        showToast(data.error || 'Gagal ubah grup');
+      }
+    }
+
+    async function addManualGroup() {
+      const jid = document.getElementById('manualGroupJid').value.trim();
+      if (!jid.endsWith('@g.us')) { showToast('ID grup harus berakhiran @g.us'); return; }
+      await toggleGroup(jid, 'allowed', true);
+      document.getElementById('manualGroupJid').value = '';
+    }
+
+    async function saveConfig() {
+      const payload = {
+        prefix: document.getElementById('cfgPrefix').value.trim() || '.',
+        ownerName: document.getElementById('cfgOwnerName').value.trim(),
+        packName: document.getElementById('cfgPackName').value.trim() || 'Morren Bot',
+        authorName: document.getElementById('cfgAuthorName').value.trim() || 'MORREN',
+        menuStyle: document.getElementById('cfgMenuStyle').value,
+        showFooter: document.getElementById('cfgShowFooter').value === 'true',
+
+        prayerEnabled: document.getElementById('cfgPrayerEnabled').value === 'true',
+        prayerCity: document.getElementById('cfgPrayerCity').value,
+        prayerTimezone: document.getElementById('cfgPrayerTz').value,
+        prayerSubuh: document.getElementById('cfgPrayerSubuh').value === 'true',
+        prayerDzuhur: document.getElementById('cfgPrayerDzuhur').value === 'true',
+        prayerAshar: document.getElementById('cfgPrayerAshar').value === 'true',
+        prayerMaghrib: document.getElementById('cfgPrayerMaghrib').value === 'true',
+        prayerIsya: document.getElementById('cfgPrayerIsya').value === 'true',
+        prayerPreNotify: document.getElementById('cfgPrayerPre').value === 'true',
+        prayerPreMinutes: Number(document.getElementById('cfgPrayerPreMin').value) || 5,
+        prayerTargetMode: document.getElementById('cfgPrayerTarget').value,
+        prayerCustomMessage: document.getElementById('cfgPrayerMsg').value.trim(),
+
+        autoRead: document.getElementById('cfgAutoRead').value === 'true',
+        autoStickerText: document.getElementById('cfgAutoStickerText').value === 'true',
+        logCommands: document.getElementById('cfgLogCommands').value === 'true',
+        replyQuote: document.getElementById('cfgReplyQuote').value === 'true',
+        autoTyping: document.getElementById('cfgAutoTyping').value === 'true',
+        autoRecord: document.getElementById('cfgAutoRecord').value === 'true',
+        antiSpam: document.getElementById('cfgAntiSpam').value === 'true',
+        spamCooldownSec: Number(document.getElementById('cfgSpamCd').value) || 3,
+        maxCmdTextLen: Number(document.getElementById('cfgMaxTextLen').value) || 500,
+        mode: document.getElementById('cfgMode').value,
+        maintenance: document.getElementById('cfgMaint').value === 'true',
+        maintenanceMsg: document.getElementById('cfgMaintMsg').value.trim(),
+
+        welcomeDefault: document.getElementById('cfgWelcomeDef').value === 'true',
+        goodbyeDefault: document.getElementById('cfgGoodbyeDef').value === 'true',
+        afkAutoReply: document.getElementById('cfgAfkAuto').value === 'true',
+        groupAccessMode: document.getElementById('cfgGroupAccessMode').value,
+        antiLinkDefault: document.getElementById('cfgAntiLinkDef').value === 'true',
+        antiLinkAction: document.getElementById('cfgAntiLinkAct').value,
+        maxGroupWarns: Number(document.getElementById('cfgMaxWarns').value) || 3,
+        antiToxicWarn: document.getElementById('cfgAntiToxicWarn').value === 'true',
+        groupOnly: document.getElementById('cfgGroupOnly').value === 'true',
+        privateOnly: document.getElementById('cfgPrivateOnly').value === 'true',
+        antiBadwordDefault: document.getElementById('cfgAntiBadwordDef').value === 'true',
+        groupMuteBypass: document.getElementById('cfgMuteBypass').value === 'true',
+
+        dailyCoinReward: Number(document.getElementById('cfgDailyCoin').value) || 100,
+        xpPerCmd: Number(document.getElementById('cfgXpCmd').value) || 5,
+        maxStcDurationSec: Number(document.getElementById('cfgMaxStcDur').value) || 7,
+        allowInteractiveMenu: document.getElementById('cfgAllowIntMenu').value === 'true',
+        ownerNumber: document.getElementById('cfgOwnerNum').value.trim(),
+        rejectCall: document.getElementById('cfgRejectCall').value === 'true',
+        autoStart: document.getElementById('cfgAutoStart').value === 'true',
+        blockedMsg: document.getElementById('cfgBlockedMsg').value.trim(),
+      };
+      const res = await fetch('/api/config', { method: 'POST', headers: apiHeaders(), body: JSON.stringify(payload) });
+      const data = await res.json();
+      if (!data.ok) { showToast('Gagal menyimpan'); return; }
+      if (data.locked && data.locked.length > 0) {
+        showToast(`Disimpan. Terkunci: ${data.locked.length} opsi (butuh key)`);
+      } else {
+        showToast('Semua 50 pengaturan disimpan');
+      }
+      loadPrayerTimes();
+    }
+
+    function scrollToSaran() {
+      goTab('plans');
+      setTimeout(() => {
+        const el = document.getElementById('saranCard');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 150);
+    }
+
+    async function saveWebUrl() {
+      const webUrl = document.getElementById('cfgWebUrl').value.trim();
+      const res = await fetch('/api/weburl', {
+        method: 'POST',
+        headers: apiHeaders(),
+        body: JSON.stringify({ webUrl }),
+      });
+      const data = await res.json();
+      showToast(data.ok ? 'Link website disimpan' : (data.error || 'Gagal menyimpan link'));
+    }
+
+    async function loadSuggestions() {
+      try {
+        const res = await fetch('/api/suggestions', { headers: apiHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const wrap = document.getElementById('saranList');
+        if (!wrap || !Array.isArray(data.suggestions) || data.suggestions.length === 0) return;
+        wrap.innerHTML = '<div class="micro" style="margin-bottom:4px;"><b>Saran terbaru:</b></div>' +
+          data.suggestions.slice(0, 5).map((s) => {
+            const nm = String(s.name || 'Anonim').replace(/</g, '&lt;');
+            const tx = String(s.text || '').replace(/</g, '&lt;');
+            return `<div class="micro" style="padding:5px 0;border-top:1px solid var(--border);"><b>${nm}</b>: ${tx}</div>`;
+          }).join('');
+      } catch (_) {}
+    }
+
+    async function sendSuggestion() {
+      const name = document.getElementById('saranName').value.trim();
+      const text = document.getElementById('saranText').value.trim();
+      if (!text) { showToast('Tulis saran fitur dulu ya'); return; }
+      const res = await fetch('/api/suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, text }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('saranText').value = '';
+        showToast('Saran berhasil dikirim ke owner');
+        loadSuggestions();
+      } else {
+        showToast(data.error || 'Gagal mengirim saran');
+      }
+    }
+
+    function connectSocket() {
+      if (socket) socket.disconnect();
+      socket = io({ auth: { password: adminPassword } });
+      socket.on('state', renderState);
+      socket.on('log', addLog);
+      socket.on('auth_error', () => { document.getElementById('authModal').style.display = 'flex'; });
+    }
+
+    async function submitPassword() {
+      adminPassword = document.getElementById('adminPassInput').value.trim();
+      const res = await fetch('/api/state', { headers: apiHeaders() });
+      if (res.status === 401) { showToast('Password salah'); return; }
+      localStorage.setItem('morren_pass', adminPassword);
+      document.getElementById('authModal').style.display = 'none';
+      connectSocket();
+    }
+
+    async function boot() {
+      const r = await fetch('/api/auth-required').then((x) => x.json());
+      if (r.required && !adminPassword) { document.getElementById('authModal').style.display = 'flex'; return; }
+      connectSocket();
+    }
+    boot();
+  </script>
+
+  <script>
+    (function () {
+      const nav = document.getElementById('bottomNav');
+      const pill = document.getElementById('bnavGlassPill');
+      if (!nav || !pill) return;
+
+      const tabs = ['home', 'connect', 'plans', 'features', 'menu'];
+      let currentIdx = 0;
+      let isDragging = false;
+      let startX = 0;
+      let dragMoved = false;
+
+      function getStep() {
+        return (nav.clientWidth - 12) / tabs.length;
+      }
+
+      function movePillToIndex(idx, stretch) {
+        const clamped = Math.max(0, Math.min(tabs.length - 1, idx));
+        const x = clamped * getStep();
+        const scale = stretch ? ' scale(1.05, 0.96)' : '';
+        pill.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)${scale}`;
+      }
+
+      window.__syncGlassPill = function (tabId) {
+        const idx = tabs.indexOf(tabId);
+        if (idx >= 0) {
+          currentIdx = idx;
+          pill.classList.remove('is-dragging');
+          movePillToIndex(currentIdx, false);
+        }
+      };
+
+      function activateTab(idx) {
+        const id = tabs[Math.max(0, Math.min(tabs.length - 1, idx))];
+        if (id === 'menu') {
+          if (typeof openSheet === 'function') openSheet();
+          movePillToIndex(currentIdx, false);
+          return;
+        }
+        currentIdx = idx;
+        if (typeof goTab === 'function') goTab(id);
+        movePillToIndex(currentIdx, false);
+      }
+
+      function indexFromClientX(clientX) {
+        const rect = nav.getBoundingClientRect();
+        const relX = clientX - rect.left - 6;
+        const step = getStep();
+        return Math.max(0, Math.min(tabs.length - 1, Math.floor(relX / step)));
+      }
+
+      // Pointer drag (Android Chrome touch & desktop mouse) — 1:1 60fps glide
+      nav.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        isDragging = true;
+        dragMoved = false;
+        startX = e.clientX;
+      }, { passive: true });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!isDragging) return;
+        const dx = Math.abs(e.clientX - startX);
+        if (dx > 8) {
+          dragMoved = true;
+          pill.classList.add('is-dragging');
+          const rect = nav.getBoundingClientRect();
+          const step = getStep();
+          const rawX = e.clientX - rect.left - 6 - step / 2;
+          const maxX = step * (tabs.length - 1);
+          const clampedX = Math.max(0, Math.min(maxX, rawX));
+          pill.style.transform = `translate3d(${clampedX.toFixed(2)}px, 0, 0) scale(1.06, 0.96)`;
+        }
+      }, { passive: true });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!isDragging) return;
+        isDragging = false;
+        pill.classList.remove('is-dragging');
+        if (dragMoved) {
+          const targetIdx = indexFromClientX(e.clientX);
+          activateTab(targetIdx);
+        }
+      }, { passive: true });
+
+      window.addEventListener('pointercancel', () => {
+        if (!isDragging) return;
+        isDragging = false;
+        pill.classList.remove('is-dragging');
+        movePillToIndex(currentIdx, false);
+      }, { passive: true });
+
+      window.addEventListener('resize', () => movePillToIndex(currentIdx, false), { passive: true });
+      requestAnimationFrame(() => movePillToIndex(currentIdx, false));
+    })();
+  </script>
+
+
+  <script>
+    (function () {
+      function v9TierRank(t) {
+        if (t === 'developer') return 3;
+        if (t === 'owner') return 2;
+        if (t === 'premium') return 1;
+        return 0;
+      }
+
+      window.scrollToDevInbox = function () {
+        if (typeof goTab === 'function') goTab('plans');
+        setTimeout(() => {
+          const el = document.getElementById('devInboxCard');
+          if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 120);
+      };
+
+      window.loadDevInbox = async function () {
+        const key = (localStorage.getItem('morren_tier_key') || '').trim();
+        const wrap = document.getElementById('devInboxList');
+        const badge = document.getElementById('devInboxBadge');
+        if (!wrap) return;
+        try {
+          const res = await fetch('/api/suggestions', {
+            headers: { 'x-tier-key': key }
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            wrap.innerHTML = '<span style="color:#fca5a5;">' + (data.error || 'Akses khusus Developer') + '</span>';
+            return;
+          }
+          const list = Array.isArray(data.suggestions) ? data.suggestions : [];
+          if (badge) badge.textContent = `DEV • UNLOCKED (${list.length})`;
+          if (list.length === 0) {
+            wrap.innerHTML = '<div style="opacity:0.75;padding:6px 0;">Belum ada saran masuk.</div>';
+            return;
+          }
+          wrap.innerHTML = list.map((s) => {
+            const safeName = String(s.name || 'Anonim').replace(/</g, '&lt;');
+            const safeTime = String(s.time || '').replace(/</g, '&lt;');
+            const safeText = String(s.text || '').replace(/</g, '&lt;');
+            return `
+              <div class="inbox-item">
+                <div class="inbox-item-head">
+                  <b>${safeName}</b>
+                  <span style="opacity:0.65;font-size:11px;">${safeTime}</span>
+                </div>
+                <div style="font-size:13px;line-height:1.45;margin-bottom:6px;color:#f4f4f5;">${safeText}</div>
+                <button class="btn btn-outline btn-sm" style="padding:4px 10px;font-size:11px;color:#fca5a5;border-color:rgba(239,68,68,0.35);" onclick="deleteDevInboxItem(${Number(s.id)})">Hapus</button>
+              </div>
+            `;
+          }).join('');
+        } catch (err) {
+          wrap.innerHTML = '<span style="color:#fca5a5;">Gagal memuat inbox.</span>';
+        }
+      };
+
+      window.deleteDevInboxItem = async function (id) {
+        const key = (localStorage.getItem('morren_tier_key') || '').trim();
+        await fetch('/api/suggestions', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json', 'x-tier-key': key },
+          body: JSON.stringify({ id })
+        });
+        window.loadDevInbox();
+      };
+
+      window.clearDevInbox = async function () {
+        if (!confirm('Hapus semua saran di kotak masuk?')) return;
+        const key = (localStorage.getItem('morren_tier_key') || '').trim();
+        await fetch('/api/suggestions', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json', 'x-tier-key': key },
+          body: JSON.stringify({ clearAll: true })
+        });
+        window.loadDevInbox();
+      };
+
+      window.__updateV9Badges = function () {
+        const tier = (typeof unlockedTier !== 'undefined' ? unlockedTier : (localStorage.getItem('morren_tier') || 'free')).toLowerCase();
+        const rank = v9TierRank(tier);
+
+        // Update hero & panel tier badge text in English
+        const label = tier === 'developer'
+          ? 'DEVELOPER • UNLOCKED'
+          : tier === 'owner'
+            ? 'OWNER • UNLOCKED'
+            : tier === 'premium'
+              ? 'PREMIUM • UNLOCKED'
+              : 'FREE';
+        ['homeTierBadge', 'panelTierBadge'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) {
+            el.textContent = label;
+            el.className = 'tier-badge ' + tier;
+          }
+        });
+
+        // Update every PREM / OWNER setting badge dynamically to LOCKED / UNLOCKED
+        document.querySelectorAll('.set-badge.premium').forEach((b) => {
+          if (rank >= 1) {
+            b.textContent = 'PREM • UNLOCKED';
+            b.classList.add('is-unlocked');
+            b.classList.remove('is-locked');
+          } else {
+            b.textContent = 'PREM • LOCKED';
+            b.classList.add('is-locked');
+            b.classList.remove('is-unlocked');
+          }
+        });
+        document.querySelectorAll('.set-badge.owner').forEach((b) => {
+          if (rank >= 2) {
+            b.textContent = 'OWNER • UNLOCKED';
+            b.classList.add('is-unlocked');
+            b.classList.remove('is-locked');
+          } else {
+            b.textContent = 'OWNER • LOCKED';
+            b.classList.add('is-locked');
+            b.classList.remove('is-unlocked');
+          }
+        });
+
+        // Unlock inputs when rank meets requirement (including Developer = 3)
+        document.querySelectorAll('[data-tier]').forEach((el) => {
+          const req = el.getAttribute('data-tier');
+          const need = v9TierRank(req);
+          const locked = rank < need;
+          el.disabled = locked;
+          el.style.opacity = locked ? '0.62' : '1';
+        });
+
+        // Show Kotak Masuk Saran ONLY for Developer
+        const inboxCard = document.getElementById('devInboxCard');
+        const sheetItem = document.getElementById('sheetDevInboxItem');
+        const isDev = rank >= 3;
+        if (inboxCard) inboxCard.style.display = isDev ? 'block' : 'none';
+        if (sheetItem) sheetItem.style.display = isDev ? 'flex' : 'none';
+        if (isDev) window.loadDevInbox();
+      };
+
+      // Override applyTierLocks cleanly so existing calls automatically run v9 updates
+      const origApply = window.applyTierLocks;
+      window.applyTierLocks = function () {
+        if (typeof origApply === 'function') origApply();
+        window.__updateV9Badges();
+      };
+
+      setTimeout(window.__updateV9Badges, 120);
+      setTimeout(window.__updateV9Badges, 600);
+    })();
+  </script>
+
+</body>
+</html>
